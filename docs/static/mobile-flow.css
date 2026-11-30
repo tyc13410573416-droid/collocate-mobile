@@ -12,7 +12,7 @@
   .has-mobile-flow .site-brand small { color: #586069; font-size: 11px; }
   .has-mobile-flow .demo-pill { display: inline-flex; min-width: 0; max-width: 45%; margin: 0; padding: 8px; border: 0; background: transparent; border-radius: 0; font-size: 11px; line-height: 1.6; }
   .has-mobile-flow .demo-dot { flex: 0 0 6px; }
-  .has-mobile-flow .consumer-hero { display: block; margin: 16px 0; padding: 0 0 16px; min-height: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; text-align: left; }
+  .has-mobile-flow .consumer-hero { display: block; margin: 12px 0 4px; padding: 0; min-height: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; text-align: left; }
   .has-mobile-flow .consumer-hero h1 { font-size: 24px; line-height: 1.4; word-break: normal; }
   .has-mobile-flow .subtitle { font-size: 14px; line-height: 1.7; }
   .has-mobile-flow .consumer-eyebrow,
@@ -27,14 +27,16 @@
   .has-mobile-flow .shell { display: flex; flex-direction: column; }
   .has-mobile-flow .about-panel { order: 1; }
   .has-mobile-flow .workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 0; }
-  .has-mobile-flow .workspace > .card { height: auto; max-height: none; overflow: visible; min-width: 0; padding: 24px; border-radius: 24px; }
+  .has-mobile-flow .workspace > .card { height: auto; max-height: none; overflow: visible; min-width: 0; padding: 28px 26px; border-radius: 24px; }
   .has-mobile-flow[data-mobile-view="input"] .output-card,
   .has-mobile-flow[data-mobile-view="result"] .input-card,
   .has-mobile-flow[data-mobile-view="result"] > .mobile-submit-bar,
   .has-mobile-flow[data-mobile-view="result"] .consumer-hero,
   .has-mobile-flow[data-mobile-view="result"] .about-panel { display: none; }
   .has-mobile-flow .mobile-only { display: block; }
-  .has-mobile-flow .mobile-flow-nav { display: grid; gap: 8px; padding: 0; }
+  .has-mobile-flow .mobile-flow-nav { display: grid; gap: 8px; margin-top: 8px; padding: 0; }
+  /* The status line only carries information once a request is in flight. */
+  .has-mobile-flow[data-mobile-view="input"] .mobile-flow-topline { display: none; }
   .mobile-flow-topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
   #mobileStepStatus { color: #586069; font-size: 12px; line-height: 1.6; }
   .mobile-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 0; border: 0; background: transparent; color: #0067d9; font: inherit; font-size: 14px; cursor: pointer; }
@@ -46,19 +48,19 @@
   .mobile-steps li span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #edf0f4; font-size: 12px; }
   .mobile-steps li[aria-current="step"] { color: #0067d9; border-color: #0067d9; font-weight: 600; }
   .mobile-steps li[aria-current="step"] span { color: #fff; background: #0067d9; }
-  .has-mobile-flow .card-heading { margin-bottom: 16px; }
+  .has-mobile-flow .card-heading { margin-bottom: 20px; }
   .has-mobile-flow .card-kicker, .has-mobile-flow .synthetic-tag { display: none; }
   .has-mobile-flow .output-meta { display: none; }
-  .has-mobile-flow .upload-dropzone { min-height: 0; gap: 8px; padding: 16px; border-radius: 16px; }
+  .has-mobile-flow .upload-dropzone { min-height: 0; gap: 8px; padding: 18px; border-radius: 16px; }
   .has-mobile-flow .upload-icon { display: none; }
   .has-mobile-flow .upload-help, .has-mobile-flow .file-name { color: #586069; font-size: 12px; }
   .has-mobile-flow .optional-label { color: #586069; }
-  .has-mobile-flow .asset-picker { padding: 16px; }
+  .has-mobile-flow .asset-picker { padding: 18px; }
   .has-mobile-flow .asset-picker-heading { gap: 8px; }
   .has-mobile-flow .asset-picker-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
   .has-mobile-flow .asset-button { min-height: 44px; padding: 8px; font-size: 12px; border-radius: 12px; }
   .has-mobile-flow .asset-button:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .has-mobile-flow #rawText { min-height: 160px; padding: 12px; font-size: 16px; line-height: 1.6; }
+  .has-mobile-flow #rawText { min-height: 160px; padding: 14px 16px; font-size: 16px; line-height: 1.6; }
   .has-mobile-flow #currentMedications, .has-mobile-flow input, .has-mobile-flow select { font-size: 16px; }
   .mobile-input-details { margin-top: 16px; padding: 0; border-top: 1px solid #e1e4e8; }
   .mobile-input-details > summary, .mobile-original > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 12px 0; color: #384351; font-size: 14px; cursor: pointer; }
@@ -68,12 +70,12 @@
   .has-mobile-flow .sample-row { display: block; }
   .has-mobile-flow .sample-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .has-mobile-flow .sample-button, .has-mobile-flow #clearInput { min-height: 44px; padding: 8px; font-size: 13px; }
-  .has-mobile-flow .gate-demo-picker { margin: 16px 0 0; padding: 16px; }
+  .has-mobile-flow .gate-demo-picker { margin: 16px 0 0; padding: 18px; }
   .has-mobile-flow .gate-demo-buttons { grid-template-columns: 1fr; }
   .has-mobile-flow .mobile-submit-bar { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: block; padding: 12px 24px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #e1e4e8; background: rgba(245,247,250,.94); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
   .has-mobile-flow .mobile-submit-bar .primary-button { display: block; width: 100%; max-width: 772px; min-height: 48px; margin: 0 auto; font-size: 16px; }
   .has-mobile-flow .input-card > .helper { margin-top: 24px; color: #586069; }
-  .has-mobile-flow #decisionGate { padding: 16px; margin-bottom: 24px; }
+  .has-mobile-flow #decisionGate { padding: 18px; margin-bottom: 24px; }
   .has-mobile-flow .gate-title-row { gap: 8px; }
   .has-mobile-flow .gate-title-row h3 { font-size: 20px; }
   .has-mobile-flow .answer { font-size: 16px; }
@@ -97,7 +99,9 @@
 }
 
 @media (max-width: 360px) {
-  .has-mobile-flow .workspace > .card { padding: 16px; }
+  /* Small phones: keep a real gutter instead of letting the form hug the edge. */
+  .has-mobile-flow .shell { width: calc(100% - 32px); }
+  .has-mobile-flow .workspace > .card { padding: 24px 18px; }
   .has-mobile-flow .demo-pill { display: none; }
   .mobile-flow-topline { flex-wrap: wrap; }
   .mobile-input-details > summary { flex-wrap: wrap; }

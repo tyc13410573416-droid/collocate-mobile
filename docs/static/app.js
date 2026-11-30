@@ -141,16 +141,22 @@ document.querySelectorAll(".asset-button").forEach((button) => {
 function loadSample(reportId) {
   clearSelectedFile();
   resetOutputForInput();
-  const id = sampleTexts[reportId] ? reportId : "R001";
+  const recorded = window.MEDTRACE_REAL_CASES?.[reportId];
+  const id = recorded ? reportId : (sampleTexts[reportId] ? reportId : "R001");
+  const gender = recorded ? recorded.gender : null;
   reportIdInput.value = id;
-  rawTextInput.value = sampleTexts[id];
-  medicationsInput.value = sampleMedications[id] || "";
-  if (genderInput) genderInput.value = ["R004", "R005", "R012"].includes(id) ? "男" : "";
+  rawTextInput.value = recorded ? recorded.text : sampleTexts[id];
+  medicationsInput.value = recorded ? "" : (sampleMedications[id] || "");
+  if (genderInput) {
+    genderInput.value = recorded
+      ? (["男", "女"].includes(gender) ? gender : "")
+      : (["R004", "R005", "R012"].includes(id) ? "男" : "");
+  }
   resizeInputTextareas();
   selectedAsset = "";
   assetPreview?.classList.add("hidden");
   document.querySelectorAll(".asset-button").forEach((button) => button.classList.remove("active"));
-  fileName.textContent = `已载入合成样例 ${id}`;
+  fileName.textContent = recorded ? `已载入后端真实返回样本 ${recorded.label}` : `已载入合成样例 ${id}`;
   document.querySelectorAll(".sample-button").forEach((button) => {
     button.classList.toggle("active", button.dataset.report === id);
   });
@@ -647,7 +653,9 @@ async function requestAnalysis(payload) {
       assetPreviewLabel.textContent = stage === "complete" ? "本次文件 · 已收到识别结果" : stage === "uploading" ? "本次文件 · 正在上传" : "本次文件 · 已上传";
     });
   }
-  if (window.MEDTRACE_CONFIG?.mode === "demo") {
+  // Recorded backend samples are replayed in both entries, so the Flask page and the
+  // GitHub Pages page show the same result for the same button.
+  if (window.MEDTRACE_REAL_CASES?.[payload.report_id] || window.MEDTRACE_CONFIG?.mode === "demo") {
     return window.MEDTRACE_DEMO.analyze(payload);
   }
   const controller = new AbortController();

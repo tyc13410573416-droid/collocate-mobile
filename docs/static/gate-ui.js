@@ -73,6 +73,11 @@ function renderConflict(conflict, result, container) {
   title.textContent = conflict.synthetic ? "合成数据 · 参考区间差异" : "参考区间差异";
   const columns = document.createElement("div");
   columns.className = "conflict-columns";
+  // Real gate payloads carry the verdict per source (position_a/b) but not the range text,
+  // so a missing range falls back to the recorded position instead of a dead placeholder.
+  const positionLabels = { above: "高于该来源上限", within: "在该来源区间内", below: "低于该来源下限" };
+  const dimensionLabels = { male: "男", female: "女" };
+  const dimension = dimensionLabels[conflict.dimension] || "";
   ["a", "b"].forEach((side, index) => {
     const sourceId = conflict[`source_${side}`] || conflict.sources?.[index] || `来源 ${side.toUpperCase()}`;
     const citation = (result.citations || []).find((entry) => entry.source_id === sourceId);
@@ -80,10 +85,16 @@ function renderConflict(conflict, result, container) {
     panel.className = "conflict-source";
     const source = document.createElement("span");
     source.textContent = `来源 ${side.toUpperCase()} · ${sourceId}`;
+    const rangeText = conflict[`range_${side}`] || citation?.range_display || citation?.reference_range;
+    const position = conflict[`position_${side}`];
     const range = document.createElement("strong");
-    range.textContent = conflict[`range_${side}`] || citation?.range_display || citation?.reference_range || "区间见差异详情";
+    range.textContent = rangeText || positionLabels[position] || "区间见差异详情";
     const version = document.createElement("small");
-    version.textContent = citation?.version ? `版本 ${citation.version}` : (conflict.synthetic ? "演示规则，非正式医学标准" : "请核对原始来源版本");
+    version.textContent = citation?.version
+      ? `版本 ${citation.version}`
+      : conflict.synthetic
+        ? "演示规则，非正式医学标准"
+        : `${dimension ? `适用范围：${dimension}` : "来源版本"} · 见下方差异详情`;
     panel.append(source, range, version);
     columns.append(panel);
   });
