@@ -1,68 +1,194 @@
-# MedTrace · Nexent 医疗检验报告解读 Demo
+# MedTrace · 医疗决策智能体
 
-这是华为 ICT 杯赛题 3 的阶段性演示项目：检验报告结构化解析、参考范围核对、用药核查和可溯源决策门控。当前示例使用明确标注的合成数据，默认运行 Mock API，不包含真实患者信息。
+> 华为 ICT 大赛 · 创新赛 · 赛题 3：检验报告解读与用药禁忌核查
+> 在线演示：<https://tyc13410573416-droid.github.io/collocate-mobile/>
 
-## 本地运行
+MedTrace 把一张检验单变成**可核对、可追溯、可拦截**的解读：先由 Nexent Agent 与 MCP 工具把报告结构化、查知识库、跑规则门控，再由前端把"证据够不够"这件事直接画在页面上——证据齐全才给结论，来源冲突就停下等人工确认，知识库没有就明确拒答。
 
-在 `phase1` 目录启动：
+> 全部演示数据均已标注为合成数据；结果仅用于报告理解与工程联调，不构成诊断或用药建议。
 
-```powershell
-python mock_nexent_api.py
-python app.py
+---
+
+## 一、设计原则：不直接让大模型下结论
+
+大模型负责**调用工具**，判定由**确定性规则**给出：
+
+```
+检验单图片/文本
+      │
+      ▼
+Nexent Agent ──调用──► MCP 工具链（parse_report / normalize / query_reference /
+      │                              evidence_gate / check_interaction）
+      ▼
+确定性门控（pass / review / abstain）
+      ▼
+前端四视图渲染：绿卡通过 · 橙卡复核 · 灰卡拒答 · 灰卡缺信息
 ```
 
-浏览器打开 `http://127.0.0.1:5050`。
+模型不写检验值、不改参考范围；门控结果由规则引擎产出，前端只负责如实呈现。
 
-## 当前演示案例
+## 二、核心能力
 
-结果区提供“通过 / 复核（版本冲突）/ 复核（缺性别）/ 拒答”四个视图，后端只有 pass/review/abstain 三态。性别补充、来源比较、审计时间轴与加载反馈已接入。共享页使用明确标注的离线样本，真实 Nexent 服务仍需配置。详情见 `phase1/docs/gate_ui_release.md`。
+### 1. 三态门控与四视图
 
-## 图片上传（2026-11-23）
+| 后端 `decision_gate` | 前端表现 | 演示样本 |
+| --- | --- | --- |
+| `pass` | 绿色横幅，展示带来源解读、推理链、知识图谱 | R012（ALT 200） |
+| `review`（证据冲突） | 橙色横幅，两版参考区间并列，不给确定结论 | R005、CR100（肌酐 100） |
+| `review`（缺关键信息） | 橙色横幅 + 性别追问弹窗 | R013 |
+| `abstain` | 灰色横幅，隐藏解读正文，保留审计轨迹与免责声明 | R006、AFP（知识库未收录） |
 
-已实现真实文件预览、multipart 上传代理、Nexent v2.8.1 原生 `analyze_image` 视觉模型链路及分段结果接收，失败不回退假数据。网页可在“关于本演示”保存团队后端地址，并展示图片原始转录供核对。此路径不依赖 Unstructured OCR 或重建 data-process 镜像。
+四种视图共用同一套后端三态，页面不会把 `review` 升级成 `pass`。
 
-**真实图片理解尚未接通**：当前没有可用的服务地址、Agent ID 或视觉模型配置，传输测试使用本地模拟服务。Pages 的图1–图5仍是预置数据演示，自行上传文件不会按名称套用样例结果。队友接入包可在网页下载，具体步骤见 [开始这里](phase2/nexent_vision/开始这里.md)。
+### 2. Nexent Agent 编排
 
-恢复服务后的配置、版本核对、免费共享网页接法与验收见 [图片上传接入与联调](phase2/图片上传接入与联调.md)，服务端变量见 `.env.example`。
+- 平台：Nexent v2.8.1，通过原生 `analyze_image` 视觉链路读取图片
+- 路由模型：本机 Qwen3-1.7B（llama.cpp CPU）负责决定调用哪个工具
+- 视觉模型：`glm-4v-flash`（服务端配置，前端不接触密钥）
+- 两段式与 Flask 代理两种接入方式都支持，失败时不伪造结果
 
-- `R001/R002/R003`：基础合成检验单；
-- `R004`：`parse_report` 字段规范测试；
-- `R005`：来源冲突与证据决策门控测试；
-- `R006`：无指标证据不足（`abstain`）测试；
-- `R007`：脱敏图 1 凝血四项，8 个 ↑↓ 异常指标卡；
-- `R008`：脱敏图 2 葡萄糖 16.1 + C 反应蛋白 16.0 解析测试；
-- `R009`：脱敏图 3 手机长图兼容性预览，`R010/R011` 为图 4/5 结构化预览。
-- `R012`：V2 回归案例，男性 ALT=200 U/L，置信度 0.95，来源为 WS/T 404.1-2012。
-- `R013`：缺少性别的追问案例；补充后重新分析同一报告。
+### 3. MCP 工具链
 
-## 部署
+`phase1/mcp_server/` 提供 5 个工具，可独立做 HTTP/stdio 调用：
 
-仓库包含 `Dockerfile` 和 `render.yaml`，可在 Render 中选择该仓库并创建 Web Service。部署后会获得固定的 `onrender.com` 地址；环境变量默认使用合成数据 Demo 模式。接入真实 Nexent 时，再配置 `APP_MODE=real`、`NEXENT_API_URL` 和 `NEXENT_API_KEY`，不要把 Key 写进代码或网页。
+| 工具 | 作用 |
+| --- | --- |
+| `parse_report` | 从报告文本抽取指标、数值、单位 |
+| `normalize` | 单位标准化（如 g/dL → g/L） |
+| `query_reference` | 按指标查知识库条目（34 条，带 `source_id / version / effective_date`） |
+| `evidence_gate` | 按参考范围与性别/年龄给出 `pass / review / abstain` |
+| `check_interaction` | 用药与指标规则核查，只返回复核提示 |
 
-## 目录
+### 4. 多模态输入
 
-- `phase1/`：Flask 前端、Mock API、合成数据、图表和接口文档；
-- `phase2/`：Nexent HTTP 客户端；
-- `phase1/docs/api_contract.md`：字段协议和证据门控协议；
-- `phase1/docs/real_data_plan.md`：公开脱敏数据使用边界；
-- `phase1/docs/phase2_ready_checklist.md`：阶段二接口、数据和验收清单；
-- `phase1/docs/system_prompt_v2.md`：Nexent Agent 的 V2 安全提示词和三态输出边界；
-- `phase1/mcp_server/`：`query_reference`、`parse_report`、`normalize`、`check_interaction`、`evidence_gate`、区间解析、34 条参考区间和验证脚本；
-- `docs/static/assets/medical-demo/`：明确标注的脱敏图片演示资产。
+图片、PDF、文本三种模态读同一个指标时会做一致性校验；图片路径保留原始 OCR 转录与未确认字段，供人工逐项核对。
 
+### 5. 移动端分步视图
 
-## MCP 工具验证
+≤820px 自动切换：Step 1 只显示输入与底部固定提交栏，点击生成后切到 Step 2 只显示结果，顶部有「返回重新输入」。桌面端仍是左右分栏，两者共用同一套资源。
+
+### 6. 知识库版本更新与回滚
+
+结果页底部与「关于本演示」都提供入口：指标版本列表 → 影响分析（候选版本会让哪些样本结论反转）→ 人工确认更新 → 需要时一键回滚，全程写审计日志。
+
+> 该模块的 `/api/version/*` 路由由阶段三后端提供，本仓库暂未包含 `phase3/`。前端已内置入口：接口可用时走真实判定，不可用时进入**明确标注**的本机演示模式，不会伪装成真实结果。
+
+## 三、数据契约（前端消费的关键字段）
+
+| 字段 | 说明 |
+| --- | --- |
+| `decision_gate` | `pass` / `review` / `abstain`，唯一的结论开关 |
+| `evidence_status` | `found` / `conflict` / `missing_info` / `low_confidence` / `missing` |
+| `conflicts[]` | 冲突字段、两版来源、各自判定位置（`position_a/b`） |
+| `next_action` | 给用户的人话提示 |
+| `clarification` | 缺信息时追问的字段（如性别） |
+| `citations[]` | 可点击溯源的来源卡片 |
+| `trace_log[]` | 审计轨迹（步骤、状态、耗时） |
+
+## 四、目录结构
+
+```
+.
+├── index.html                 # 根目录跳转，Pages 实际入口是 docs/
+├── docs/                      # 静态前端（GitHub Pages 直接发布）
+│   ├── index.html             # 工作台主页面（demo 模式）
+│   └── static/
+│       ├── app.js             # 表单、请求、结果渲染
+│       ├── gate-ui.js         # 四态门控渲染、性别弹窗
+│       ├── mobile-flow.js/css # 移动端分步视图
+│       ├── image-upload.js    # 图片上传与结果回执
+│       ├── image-review.js    # 人工核对数值
+│       ├── version-demo.js/css# 版本更新与回滚面板
+│       ├── real-demo-cases.js # 后端录制的真实样本回放
+│       └── gate-fixtures.js   # 静态页离线样本
+├── phase1/                    # Flask 前端 + 规则引擎 + MCP
+│   ├── app.py                 # 页面与 /api/* 代理（静态目录指向 docs/static）
+│   ├── analysis_engine.py     # 本地演示引擎
+│   ├── mock_nexent_api.py     # Mock Nexent 服务
+│   ├── templates/index.html   # Flask 页面模板（api 模式）
+│   ├── mcp_server/            # 5 个 MCP 工具 + 34 条参考库
+│   └── docs/                  # 接口契约与门控验收说明
+├── phase2/                    # Nexent 客户端、图片链路、人工核对、浏览器测试
+├── Dockerfile / render.yaml   # 容器与托管平台配置
+└── .env.example               # 服务端环境变量样例（不含任何密钥）
+```
+
+## 五、本地运行
+
+### 方式一：纯静态（零依赖，最快）
 
 ```powershell
+# 仓库根目录
+python -m http.server 8080 --directory docs
+# 打开 http://127.0.0.1:8080
+```
+
+无需后端，样本结果来自 `gate-fixtures.js`，页面会明确标注为演示数据。
+
+### 方式二：Flask + Mock（推荐本地联调）
+
+```powershell
+cd phase1
+pip install -r requirements.txt
+python mock_nexent_api.py     # Mock Nexent，默认 5051
+python app.py                 # 工作台，默认 5050
+```
+
+打开 <http://127.0.0.1:5050>。Flask 直接复用 `docs/static` 的前端资源，因此本地与线上是同一套界面。
+
+### 方式三：接真实 Nexent（可选）
+
+```powershell
+$env:NEXENT_IMAGE_MODE = 'two-stage'
+$env:NEXENT_BASE_URL   = 'http://127.0.0.1:5014/api'
+$env:NEXENT_IMAGE_AGENT_ID = '3'
+$env:NEXENT_API_KEY    = '<本机服务端会话令牌>'
+python phase1\app.py
+```
+
+密钥只放在服务端环境变量里，**不要写进页面或提交到仓库**。
+
+### 给队友：用在线页连本机后端
+
+1. 后端机器用隧道暴露 Flask，例如 `cloudflared tunnel --url http://127.0.0.1:5050`
+2. 打开在线演示页 →「关于本演示」→ 填 `https://xxxx.trycloudflare.com` → 保存并检查连接
+3. 地址存在浏览器本地；每次隧道重启后重新填一次即可
+
+前端页面里没有任何隧道地址，也不接受带密钥的 URL。
+
+## 六、测试
+
+```powershell
+# Python 规则与门控
+python -m unittest phase1/test_prompt_contract.py phase2/test_nexent_client.py `
+    phase2/tests/test_gate_flow.py phase2/tests/test_image_handoff.py `
+    phase2/tests/test_image_review.py phase2/tests/test_local_image.py
 python phase1/mcp_server/test_gate.py
-python phase1/mcp_server/e2e_test.py
+
+# 浏览器回归（Playwright CLI 驱动，位于 phase2/tests/*.browser.js）
+node phase2/tests/mobile-flow.browser.js
+node phase2/tests/image-review.browser.js
 ```
 
-阶段二新增的本地联调入口：
+## 七、安全约定
 
-- `POST /api/tools/normalize`：单位标准化；
-- `POST /api/tools/check_interaction`：用药与异常指标规则核查。
+- 仓库不含任何 API Key、密码或会话令牌；`.env`、`*.log`、`phase1/logs/` 均已在 `.gitignore` 中忽略
+- 视觉模型与 Nexent 密钥只存在于服务端环境变量
+- 前端请求的后端地址来自 UI 输入或运行时自动发现，代码中没有写死的隧道域名
+- 上传文件限制 10 MB，仅接受 JPG / PNG / WebP / PDF；原始 OCR 与人工修改记录都保留
 
-`NEXENT_API_URL` 对应项目 JSON 文本适配器。图片链路配置 `NEXENT_BASE_URL`、`NEXENT_IMAGE_AGENT_ID`，默认官方 v2.8.1 协议；旧 v1.8 需显式选择。还需在 Nexent 发布启用 `analyze_image` 的 Agent 并配置图片理解模型。
+## 八、已知边界
 
-在没有 `fastmcp` 的 Python 环境中，端到端脚本会自动执行同一工具链的离线校验；安装 `phase1/mcp_server/requirements.txt` 后可切换到真实 MCP stdio/HTTP 传输。
+- 当前知识库为 34 条参考条目摘要，不是标准全文，页码与适用条件仍需人工核验
+- 图片识别依赖本机 OCR 与视觉模型，模糊、倾斜、复杂长图可能返回复核；OCR 评分未校准，不等于正确率
+- `pass` 只表示证据允许输出，**不表示指标正常**
+- 版本回滚模块（`phase3/`）由后端分支提供，本仓库暂无；前端面板在其缺席时进入明确标注的演示模式
+- 未接入付费模型、云主机或收费 OCR
+
+## 九、版本记录
+
+| 版本 | 内容 |
+| --- | --- |
+| `20261201-version-demo` | 移动端分步视图打磨、录制样本回放、版本更新与回滚面板 |
+| `20261125-mobile-steps` | 移动端 Step 1 / Step 2 分步视图 |
+| `20261123-native-vision` | Nexent 原生图片链路、四态门控 UI |

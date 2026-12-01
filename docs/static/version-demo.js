@@ -134,12 +134,17 @@
 
   /* ---------------- transport ---------------- */
 
+  // The rollback service may live on a separate backend (the team tunnel, for example).
+  // Reuse the address configured in 「关于本演示」 when one is present.
+  const apiBase = () => String(window.MEDTRACE_CONFIG?.imageApiBase || "").replace(/\/+$/, "");
+  const endpoint = (path) => `${apiBase()}${path}`;
+
   async function request(path, body) {
     if (mode === "mock") return mockCall(path, body);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
-      const res = await fetch(path, {
+      const res = await fetch(endpoint(path), {
         method: body ? "POST" : "GET",
         signal: controller.signal,
         headers: body ? { "Content-Type": "application/json" } : {},
@@ -293,11 +298,16 @@
       const data = await request("/api/version/list");
       mode = "api";
       catalog = data.indicators || [];
-      setStatus("live", "已接通阶段三版本服务（/api/version/*），以下为真实判定。");
+      setStatus("live", apiBase()
+        ? `已接通版本服务（${apiBase()}），以下为真实判定。`
+        : "已接通阶段三版本服务（/api/version/*），以下为真实判定。");
     } catch (error) {
       mode = "mock";
       catalog = mock.list().indicators;
-      setStatus("mock", "未接通版本服务（/api/version/*），当前展示本机演示数据，结构与真实接口一致；仅用于演示流程，不代表真实标准修订。");
+      const reason = error && error.name === "AbortError" ? "响应超时" : (error.message || "接口不可用");
+      setStatus("mock", apiBase()
+        ? `已配置后端但版本接口不可用（${reason}），当前展示本机演示数据，结构与真实接口一致；仅用于演示流程，不代表真实标准修订。`
+        : "未接通版本服务（/api/version/*），当前展示本机演示数据，结构与真实接口一致；仅用于演示流程，不代表真实标准修订。");
     }
     renderOptions();
     await guard(async () => { await refreshState(); await doEval(); });
