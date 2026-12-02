@@ -30,6 +30,9 @@ def _fail(message: str, status: int = 400):
     return jsonify({"error": message}), status
 
 
+# TODO(WBC): 本次交付包未包含 v2 版 references.json，知识库目前只有 ALT / Cr 两个指标的新旧两版。
+# 拿到后端的 v2 references.json 后直接替换 phase1/mcp_server/data/references.json，
+# WBC 会自动出现在 /api/version/list 里，前端与接口都无需改动。
 @version_api.route("/list", methods=["GET"])
 def list_versions():
     """只列出存在多个版本的指标——单版本指标没有更新/回滚可演示。"""

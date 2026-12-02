@@ -345,4 +345,10 @@
   ui.indicator?.addEventListener("change", () => { ui.impact.innerHTML = ""; guard(doEval); });
   ui.value?.addEventListener("change", () => guard(doEval));
   ui.gender?.addEventListener("change", () => guard(doEval));
+
+  // 固定入口：访问 /rollback（或 ?version=1、#rollback）时，页面加载后自动打开版本面板。
+  const entry = /(^|\/)rollback\/?$/i.test(location.pathname)
+    || new URLSearchParams(location.search).get("version") === "1"
+    || location.hash === "#rollback";
+  if (entry) open();
 })();

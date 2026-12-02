@@ -13,6 +13,24 @@
       "applied_at": "2026-12-01T15:38:48+00:00",
       "affected_count": 1,
       "restored_at": "2026-12-01T15:38:56+00:00"
+    },
+    {
+      "indicator": "alt",
+      "applied": "WS/T 404.1-2023修订",
+      "previous": "WS/T 404.1-2012",
+      "operator": "web-ui",
+      "applied_at": "2026-12-02T10:50:21+00:00",
+      "affected_count": 1,
+      "restored_at": "2026-12-02T10:50:23+00:00"
+    },
+    {
+      "indicator": "alt",
+      "applied": "WS/T 404.1-2023修订",
+      "previous": "WS/T 404.1-2012",
+      "operator": "web-ui",
+      "applied_at": "2026-12-02T10:56:21+00:00",
+      "affected_count": 1,
+      "restored_at": "2026-12-02T10:56:23+00:00"
     }
   ],
   "audit_log": [
@@ -29,6 +47,34 @@
       "source_id": "WS/T 404.1-2012",
       "operator": "web-ui",
       "at": "2026-12-01T15:38:56+00:00"
+    },
+    {
+      "action": "apply_version",
+      "indicator": "alt",
+      "source_id": "WS/T 404.1-2023修订",
+      "operator": "web-ui",
+      "at": "2026-12-02T10:50:21+00:00"
+    },
+    {
+      "action": "rollback_version",
+      "indicator": "alt",
+      "source_id": "WS/T 404.1-2012",
+      "operator": "web-ui",
+      "at": "2026-12-02T10:50:23+00:00"
+    },
+    {
+      "action": "apply_version",
+      "indicator": "alt",
+      "source_id": "WS/T 404.1-2023修订",
+      "operator": "web-ui",
+      "at": "2026-12-02T10:56:21+00:00"
+    },
+    {
+      "action": "rollback_version",
+      "indicator": "alt",
+      "source_id": "WS/T 404.1-2012",
+      "operator": "web-ui",
+      "at": "2026-12-02T10:56:23+00:00"
     }
   ]
 }

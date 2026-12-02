@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MedTrace · 版本更新与回滚</title>
+    <!-- GitHub Pages 是纯静态托管，没有 Flask 的 /rollback 路由；
+         这里做一层跳转，回到主页面并自动打开版本面板（与本地 /rollback 体验一致）。 -->
+    <meta http-equiv="refresh" content="0; url=../?version=1" />
+    <link rel="icon" type="image/svg+xml" href="../static/favicon.svg" />
+    <style>
+      body { margin: 0; display: grid; place-items: center; min-height: 100vh;
+             font: 15px/1.7 "Microsoft YaHei", system-ui, sans-serif; color: #334155;
+             background: #eef2f7; }
+      a { color: #0067d9; }
+    </style>
+  </head>
+  <body>
+    <p>正在打开版本更新与回滚面板… <a href="../?version=1">点此继续</a></p>
+    <script>location.replace("../?version=1");</script>
+  </body>
+</html>

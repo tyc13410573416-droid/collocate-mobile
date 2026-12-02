@@ -11,7 +11,7 @@ import threading
 from datetime import datetime, timezone
 
 import requests
-from flask import Flask, Response, jsonify, render_template, request, stream_with_context
+from flask import Flask, Response, jsonify, redirect, render_template, request, stream_with_context
 from werkzeug.exceptions import RequestEntityTooLarge
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -110,6 +110,16 @@ def file_too_large(_error):
 @app.route("/", methods=["GET"])
 def index():
     return render_template("index.html")
+
+
+@app.route("/rollback", methods=["GET"], strict_slashes=False)
+def rollback_page():
+    """版本回滚演示的固定入口。
+
+    页面本身是同一张工作台（静态资源用相对路径，挂在 /rollback/ 下会失效），
+    所以这里 302 跳回首页并带上 ?version=1，由 version-demo.js 自动打开面板。
+    """
+    return redirect("/?version=1")
 
 
 @app.route("/api/health", methods=["GET"])
