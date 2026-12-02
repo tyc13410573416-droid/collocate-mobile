@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 import hashlib
 import json
@@ -24,6 +25,7 @@ from analysis_engine import analyze_payload, _get_mcp_server
 
 from phase2.nexent_client import NexentClient, NexentClientError
 from phase2.nexent_image_client import NexentImageClient, ImageHandoffError, checked_file, MAX_FILE_BYTES
+from phase3.web import version_api
 
 
 # Local Flask and GitHub Pages use the same UI assets to prevent version drift.
@@ -34,6 +36,8 @@ NEXENT_API_URL = os.environ.get("NEXENT_API_URL", MOCK_NEXENT_URL)
 NEXENT_CLIENT = NexentClient(endpoint=NEXENT_API_URL)
 IMAGE_SLOT = threading.BoundedSemaphore(1)
 app.config["MAX_CONTENT_LENGTH"] = MAX_FILE_BYTES + 64 * 1024
+# 阶段三：知识库版本更新与回滚（/api/version/*），前端面板直接调用。
+app.register_blueprint(version_api)
 ACCESS_LOG_PATH = os.path.join(os.path.dirname(__file__), "logs", "access.jsonl")
 os.makedirs(os.path.dirname(ACCESS_LOG_PATH), exist_ok=True)
 
@@ -43,6 +47,27 @@ def visitor_hash() -> str:
     address = forwarded or request.remote_addr or "unknown"
     salt = os.environ.get("ACCESS_LOG_SALT", "phase1-demo")
     return hashlib.sha256(f"{salt}:{address}".encode("utf-8")).hexdigest()[:12]
+
+
+CORS_PREFIXES = ("/api/analyze-image", "/api/review-image", "/api/image-status", "/api/version/")
+
+
+def _allowed_origins():
+    return [value.strip() for value in os.environ.get("IMAGE_ALLOWED_ORIGINS", "").split(",") if value.strip()]
+
+
+def _origin_allowed(origin: str) -> bool:
+    """白名单支持精确条目与通配（如 https://*.github.io）。"""
+    if not origin:
+        return False
+    for entry in _allowed_origins():
+        if entry == origin:
+            return True
+        if "*" in entry:
+            pattern = "^" + re.escape(entry).replace(r"\*", r"[A-Za-z0-9.-]+") + "$"
+            if re.match(pattern, origin):
+                return True
+    return False
 
 
 @app.after_request
@@ -57,14 +82,13 @@ def record_access(response):
         }
         with open(ACCESS_LOG_PATH, "a", encoding="utf-8") as handle:
             handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    if request.path in {"/api/analyze-image", "/api/review-image", "/api/image-status"}:
+    if any(request.path.startswith(prefix) for prefix in CORS_PREFIXES):
         origin = request.headers.get("Origin", "")
-        allowed = os.environ.get("IMAGE_ALLOWED_ORIGINS", "").split(",")
-        if origin and origin in [value.strip() for value in allowed]:
+        if _origin_allowed(origin):
             response.headers["Access-Control-Allow-Origin"] = origin
             response.headers["Vary"] = "Origin"
             response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
-            response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+            response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -74,8 +98,7 @@ def image_origin_check():
     if request.path not in {"/api/analyze-image", "/api/review-image", "/api/image-status"}:
         return None
     origin = request.headers.get("Origin", "")
-    allowed = [value.strip() for value in os.environ.get("IMAGE_ALLOWED_ORIGINS", "").split(",")]
-    if origin and origin != request.host_url.rstrip("/") and origin not in allowed:
+    if origin and origin != request.host_url.rstrip("/") and not _origin_allowed(origin):
         return jsonify({"error": "当前网页未获准使用图片接口。", "error_code": "ORIGIN_NOT_ALLOWED"}), 403
 
 

@@ -12,6 +12,16 @@
     "alias": [
       "转氨酶",
       "谷丙转氨酶"
+    ],
+    "effective_date": "2012",
+    "versions": [
+      {
+        "source_id": "WS/T 404.1-2023修订",
+        "source_version": "v2",
+        "effective_date": "2023",
+        "reference_range": "男 9–40；女 7–33",
+        "note": "模拟版本变更，仅用于演示版本冲突复核流程，不代表真实标准修订"
+      }
     ]
   },
   {
@@ -40,6 +50,16 @@
     "source_year": 2012,
     "alias": [
       "肌酐"
+    ],
+    "effective_date": "2012",
+    "versions": [
+      {
+        "source_id": "WS/T 404.5-2023修订",
+        "source_version": "v2",
+        "effective_date": "2023",
+        "reference_range": "男 59–104",
+        "note": "模拟版本变更（仅记录男性区间），仅用于演示版本冲突复核流程"
+      }
     ]
   },
   {

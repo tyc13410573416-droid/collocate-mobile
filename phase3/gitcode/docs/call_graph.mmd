@@ -1,0 +1,14 @@
+flowchart LR
+    triage["分诊"]
+    parse_report["parse_report"]
+    query_reference["query_reference"]
+    evidence_gate["evidence_gate"]
+    check_interaction["check_interaction"]
+    normalize["normalize"]
+    summarize["汇总输出"]
+    triage -->|抽取| parse_report
+    parse_report -->|单位统一| normalize
+    normalize -->|检索| query_reference
+    query_reference -->|三态门控| evidence_gate
+    evidence_gate -->|用药核查| check_interaction
+    check_interaction -->|汇总| summarize

@@ -30,6 +30,9 @@
 
   const GENDER_LABEL = { male: "男", female: "女", "": "未知" };
   const statusLabel = { high: "高于上限", low: "低于下限", normal: "区间内" };
+  // 后端返回 within / above / below，前端统一显示成中文。
+  const STATUS_TEXT = { within: "区间内", above: "高于上限", below: "低于下限", normal: "区间内", high: "高于上限", low: "低于下限" };
+  const statusText = (value) => STATUS_TEXT[value] || value || "—";
 
   /* ---------------- demo data (same shape as /api/version/*) ---------------- */
 
@@ -211,10 +214,11 @@
   function renderEval(result) {
     if (!result) { ui.eval.innerHTML = '<div class="version-dim">尚未评估</div>'; return; }
     const gate = ["pass", "review", "abstain"].includes(result.decision_gate) ? result.decision_gate : "review";
-    const versions = (result.source_versions || []).map((item) => (
-      typeof item === "string" ? item
-        : `${item.source_id || ""}${item.version ? `（${item.version}${item.effective_date ? ` · ${item.effective_date}` : ""}）` : ""}`
-    )).join("，");
+    const versions = (result.source_versions || []).map((item) => {
+      if (typeof item === "string") return item;
+      const tag = item.version || item.source_version;
+      return `${item.source_id || ""}${tag ? `（${tag}${item.effective_date ? ` · ${item.effective_date}` : ""}）` : ""}`;
+    }).join("，");
     ui.eval.innerHTML =
       `<span class="version-badge ${gate}">${esc(gate)}</span> <span class="version-dim">/ ${esc(result.evidence_status)} · confidence=${esc(result.confidence)}</span>` +
       `<div class="version-kv">${esc(result.next_action)}</div>` +
@@ -223,7 +227,7 @@
 
   function renderImpact(impact) {
     const rows = [...(impact.affected || []), ...(impact.unaffected || [])].map((sample) =>
-      `<tr><td>${esc(sample.label)}</td><td>${esc(sample.status_before)}</td><td>${esc(sample.status_after)}</td>` +
+      `<tr><td>${esc(sample.label)}</td><td>${esc(statusText(sample.status_before))}</td><td>${esc(statusText(sample.status_after))}</td>` +
       `<td class="${sample.changed ? "changed-yes" : "changed-no"}">${sample.changed ? "是" : "否"}</td></tr>`).join("");
     const candidate = impact.candidate || {};
     ui.impact.innerHTML =

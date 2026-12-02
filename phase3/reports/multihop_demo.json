@@ -1,0 +1,53 @@
+{
+  "demo": "跨文档三跳推理（合成数据）",
+  "exported_at": "2026-11-30",
+  "input": "合成数据：患者男性，服用二甲双胍。血肌酐（Cr）为 130 μmol/L。",
+  "decision_gate": "pass",
+  "evidence_status": "found",
+  "trace": [
+    {
+      "hop": 1,
+      "step": "指标抽取与参考区间",
+      "result": {
+        "indicator": "Cr",
+        "value": 130.0,
+        "unit": "μmol/L",
+        "source_id": "WS/T 404.5-2012",
+        "source_version": "v1",
+        "reference_range": "男 57–97；女 41–73（20–59岁）"
+      }
+    },
+    {
+      "hop": 2,
+      "step": "疾病提示（非诊断）",
+      "result": {
+        "clinical_significance": "偏高：可能提示肾功能不全或肾小球滤过率下降",
+        "inference": "偏高：可能提示肾功能不全或肾小球滤过率下降（需结合临床，非诊断结论）",
+        "source_id": "WS/T 404.5-2012"
+      }
+    },
+    {
+      "hop": 3,
+      "step": "用药与异常指标规则核查",
+      "result": {
+        "warnings": [
+          {
+            "drug": "二甲双胍",
+            "risk": "发现肾功能相关指标，需结合肾功能评估与药品说明书复核",
+            "source": "二甲双胍药品说明书（演示规则）",
+            "source_id": "SRC-DRUG-METFORMIN-001",
+            "severity": "review",
+            "level": "review"
+          }
+        ],
+        "next_action": "请由专业人员结合说明书复核"
+      }
+    }
+  ],
+  "sources": [
+    "WS/T 404.5-2012",
+    null,
+    "SRC-DRUG-METFORMIN-001"
+  ],
+  "disclaimer": "仅用于工程演示，不构成诊断或用药建议。"
+}

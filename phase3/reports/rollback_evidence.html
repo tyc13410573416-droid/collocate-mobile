@@ -1,0 +1,62 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>版本回滚 demo</title>
+<style>
+body{margin:0;background:#0f172a;color:#e2e8f0;font:16px/1.7 'Microsoft YaHei',sans-serif}
+main{max-width:1180px;margin:0 auto;padding:36px 44px}
+h1{font-size:30px;margin:0 0 4px}.sub{color:#94a3b8;margin-bottom:24px}
+.card{background:#111c33;border:1px solid #263653;border-radius:14px;padding:18px 22px;margin-bottom:16px}
+.step{color:#93c5fd;font-weight:700;margin-bottom:6px}
+.big{font-size:22px;font-weight:700}
+.green{color:#4ade80}.orange{color:#fdba74}.dim{color:#94a3b8}
+pre{white-space:pre-wrap;background:#0a1222;border:1px solid #263653;border-radius:10px;padding:14px;font:13px/1.55 Consolas,monospace;color:#bfdbfe}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{border-bottom:1px solid #263653;padding:8px 6px;text-align:left}th{color:#93c5fd}
+</style></head><body><main>
+<h1>标准版本更新与回滚 demo（合成数据）</h1>
+<div class="sub">MedTrace · 阶段三创新③ · ALT 45 男 · 当前版本 WS/T 404.1-2012 ↔ 模拟 2023 修订版</div>
+
+<div class="card"><div class="step">1 当前版本评估</div>
+<div class="big"><span class="green">pass</span> / found
+&nbsp;<span class="dim">该检测值处于参考区间内，结论为大致正常</span></div></div>
+
+<div class="card"><div class="step">2 候选更新影响分析（WS/T 404.1-2023修订，模拟版本变更，仅用于演示版本冲突复核流程，不代表真实标准修订）</div>
+<table><tr><th>样本</th><th>更新前</th><th>更新后</th><th>结论改变</th></tr>
+<tr><td>ALT 45 男（版本冲突边界）</td><td>within</td><td>above</td><td>是</td></tr>
+<tr><td>ALT 30 男（两版结论一致）</td><td>within</td><td>within</td><td>否</td></tr>
+</table></div>
+
+<div class="card"><div class="step">3 人工确认后生效（audit 已记录）</div>
+<div class="big">operator 确认 → 候选版本成为当前版本</div></div>
+
+<div class="card"><div class="step">4 重跑同一样本</div>
+<div class="big"><span class="orange">pass</span> / found
+&nbsp;<span class="dim">该检测值高于参考上限，方向为「」中的偏高侧</span></div></div>
+
+<div class="card"><div class="step">5 新旧对比</div>
+<div class="big">within → above <span class="orange">（结论改变）</span></div></div>
+
+<div class="card"><div class="step">6-7 回滚并再评估</div>
+<div class="big">回滚到 WS/T 404.1-2012 后：
+<span class="green">pass</span> · 该检测值处于参考区间内，结论为大致正常</div>
+<pre>{
+  &quot;rollback&quot;: {
+    &quot;indicator&quot;: &quot;alt&quot;,
+    &quot;applied&quot;: &quot;WS/T 404.1-2023修订&quot;,
+    &quot;previous&quot;: &quot;WS/T 404.1-2012&quot;,
+    &quot;operator&quot;: &quot;operator&quot;,
+    &quot;applied_at&quot;: &quot;2026-11-30T13:13:24+00:00&quot;,
+    &quot;affected_count&quot;: 1,
+    &quot;restored_at&quot;: &quot;2026-11-30T13:13:24+00:00&quot;
+  },
+  &quot;diff&quot;: {
+    &quot;indicator&quot;: &quot;alt&quot;,
+    &quot;value&quot;: 45.0,
+    &quot;gender&quot;: &quot;male&quot;,
+    &quot;source_a&quot;: &quot;WS/T 404.1-2012&quot;,
+    &quot;source_b&quot;: &quot;WS/T 404.1-2023修订&quot;,
+    &quot;status_a&quot;: &quot;within&quot;,
+    &quot;status_b&quot;: &quot;above&quot;,
+    &quot;changed&quot;: true
+  }
+}</pre></div>
+
+<div class="sub">模拟版本变更仅用于演示；合成/脱敏数据，不构成诊断或用药建议。</div>
+</main></body></html>

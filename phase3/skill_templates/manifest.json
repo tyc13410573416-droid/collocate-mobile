@@ -1,0 +1,22 @@
+{
+  "version": "1.0",
+  "stage": "phase3",
+  "date": "2026-11-30",
+  "templates": [
+    {
+      "id": "safety-gate-v1",
+      "name": "安全门控（可复用工作流模板）",
+      "path": "safety_gate/SKILL.md",
+      "input_tools": ["parse", "query_reference", "evidence_gate"],
+      "frozen_fields": ["decision_gate", "confidence", "evidence_status", "conflicts", "next_action", "source_versions"]
+    },
+    {
+      "id": "clarification-v1",
+      "name": "主动澄清（可复用工作流模板）",
+      "path": "clarification/SKILL.md",
+      "input_tools": ["evidence_gate"],
+      "frozen_fields": ["clarification.field", "clarification.prompt", "clarification_trace"]
+    }
+  ],
+  "compliance": "合成/脱敏数据演示；模板不包含医学结论，不构成诊断或用药建议。"
+}

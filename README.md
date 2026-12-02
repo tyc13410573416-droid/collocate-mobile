@@ -71,7 +71,7 @@ Nexent Agent ──调用──► MCP 工具链（parse_report / normalize / qu
 
 结果页底部与「关于本演示」都提供入口：指标版本列表 → 影响分析（候选版本会让哪些样本结论反转）→ 人工确认更新 → 需要时一键回滚，全程写审计日志。
 
-> 该模块的 `/api/version/*` 路由由阶段三后端提供，本仓库暂未包含 `phase3/`。前端已内置入口：接口可用时走真实判定，不可用时进入**明确标注**的本机演示模式，不会伪装成真实结果。
+> 实现位于 `phase3/`（`version_manager.py` 状态机 + `web.py` 的 `/api/version/*`），由 `phase1/app.py` 注册，开箱可用。前端入口在接口不可用时会进入**明确标注**的本机演示模式，不会伪装成真实结果。
 
 ## 三、数据契约（前端消费的关键字段）
 
@@ -109,6 +109,7 @@ Nexent Agent ──调用──► MCP 工具链（parse_report / normalize / qu
 │   ├── mcp_server/            # 5 个 MCP 工具 + 34 条参考库
 │   └── docs/                  # 接口契约与门控验收说明
 ├── phase2/                    # Nexent 客户端、图片链路、人工核对、浏览器测试
+├── phase3/                    # 版本更新与回滚（状态机 + HTTP 适配 + 单测）
 ├── Dockerfile / render.yaml   # 容器与托管平台配置
 └── .env.example               # 服务端环境变量样例（不含任何密钥）
 ```
@@ -156,6 +157,16 @@ python phase1\app.py
 
 前端页面里没有任何隧道地址，也不接受带密钥的 URL。
 
+### 方式四：版本更新与回滚演示
+
+```powershell
+python phase3\rollback_demo.py            # 影响分析，等待人工确认
+python phase3\rollback_demo.py --confirm  # 确认后完整走完并回滚
+python -m unittest phase3\tests\test_version_manager    # 8 项单测
+```
+
+网页入口在「关于本演示」面板和结果页底部，走 /api/version/*。当前仓库的知识库收录了 **ALT / Cr** 两个指标的新旧两版（新版本为明确标注的模拟修订）；WBC 因缺少数值未收录多版本，面板只列出可用指标。
+
 ## 六、测试
 
 ```powershell
@@ -164,6 +175,8 @@ python -m unittest phase1/test_prompt_contract.py phase2/test_nexent_client.py `
     phase2/tests/test_gate_flow.py phase2/tests/test_image_handoff.py `
     phase2/tests/test_image_review.py phase2/tests/test_local_image.py
 python phase1/mcp_server/test_gate.py
+
+python -m unittest phase3\tests\test_version_manager    # 版本状态机：影响分析/生效/回滚/审计
 
 # 浏览器回归（Playwright CLI 驱动，位于 phase2/tests/*.browser.js）
 node phase2/tests/mobile-flow.browser.js
@@ -182,13 +195,14 @@ node phase2/tests/image-review.browser.js
 - 当前知识库为 34 条参考条目摘要，不是标准全文，页码与适用条件仍需人工核验
 - 图片识别依赖本机 OCR 与视觉模型，模糊、倾斜、复杂长图可能返回复核；OCR 评分未校准，不等于正确率
 - `pass` 只表示证据允许输出，**不表示指标正常**
-- 版本回滚模块（`phase3/`）由后端分支提供，本仓库暂无；前端面板在其缺席时进入明确标注的演示模式
+- 版本回滚：`phase3/` 已随仓库提供，但目前只收录 ALT / Cr 两版数据；WBC 等其余指标仍是单版本，面板不会列出
 - 未接入付费模型、云主机或收费 OCR
 
 ## 九、版本记录
 
 | 版本 | 内容 |
 | --- | --- |
+| `20261202-phase3` | 接入阶段三版本回滚：`/api/version/*` 路由、ALT/Cr 双版本知识库、8 项单测 |
 | `20261201-version-demo` | 移动端分步视图打磨、录制样本回放、版本更新与回滚面板 |
 | `20261125-mobile-steps` | 移动端 Step 1 / Step 2 分步视图 |
 | `20261123-native-vision` | Nexent 原生图片链路、四态门控 UI |

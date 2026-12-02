@@ -1,0 +1,414 @@
+{
+  "project": "MedTrace",
+  "competition": "华为ICT杯赛题3",
+  "stage": "阶段三 · JSON 终版",
+  "exported_at": "2026-11-30",
+  "frozen_fields": [
+    "decision_gate",
+    "confidence",
+    "evidence_status",
+    "conflicts",
+    "next_action",
+    "source_versions"
+  ],
+  "compliance": {
+    "synthetic_data": "全部演示数据为明确标注的合成/脱敏数据，不含真实患者信息。",
+    "simulated_version": "2023修订为模拟版本，仅用于演示版本冲突/更新回滚流程。",
+    "disclaimer": "结果仅供辅助参考，不构成诊断或用药建议。"
+  },
+  "tools": [
+    {
+      "name": "query_reference",
+      "summary": "查参考区间（来源/版本/性别）"
+    },
+    {
+      "name": "parse_report",
+      "summary": "解析检验单文本与 confidence"
+    },
+    {
+      "name": "normalize",
+      "summary": "确定性单位换算，未知换算进入 review"
+    },
+    {
+      "name": "check_interaction",
+      "summary": "用药与异常指标规则核查，仅复核提示"
+    },
+    {
+      "name": "evidence_gate",
+      "summary": "三态门控，输出冻结 6 字段"
+    }
+  ],
+  "three_state_samples": [
+    {
+      "sample_id": "sample_pass",
+      "report_id": "R012",
+      "decision_gate": "pass",
+      "evidence_status": "found",
+      "confidence": 0.95,
+      "conflicts": [],
+      "next_action": "证据一致，可继续展示带来源结果",
+      "source_versions": [
+        "WS/T 405-v1（演示）"
+      ]
+    },
+    {
+      "sample_id": "sample_review",
+      "report_id": "TANG-ALT45",
+      "decision_gate": "review",
+      "evidence_status": "conflict",
+      "confidence": 0.95,
+      "conflicts": [
+        {
+          "field": "reference_range",
+          "dimension": "male",
+          "source_a": "WS/T 404.1-2012",
+          "source_b": "WS/T 404.1-2023修订",
+          "position_a": "within",
+          "position_b": "above",
+          "detail": "WS/T 404.1-2012 男 9–50 （判定 within）vs WS/T 404.1-2023修订 男 9–40（判定 above）"
+        }
+      ],
+      "next_action": "人工确认参考范围版本后再继续核查",
+      "source_versions": [
+        "WS/T 404.1-2012",
+        "WS/T 404.1-2023修订"
+      ]
+    },
+    {
+      "sample_id": "sample_abstain",
+      "report_id": "R006",
+      "decision_gate": "abstain",
+      "evidence_status": "missing",
+      "confidence": 0.72,
+      "conflicts": [],
+      "next_action": "知识库未收录该指标，建议咨询专业人员",
+      "source_versions": [
+        "WS/T 405-v1（演示）"
+      ]
+    }
+  ],
+  "conflict_samples": [
+    {
+      "sample_id": "cr100_conflict",
+      "report_id": "TANG-CR100",
+      "decision_gate": "review",
+      "evidence_status": "conflict",
+      "confidence": 0.95,
+      "conflicts": [
+        {
+          "field": "reference_range",
+          "dimension": "male",
+          "source_a": "WS/T 404.5-2012",
+          "source_b": "WS/T 404.5-2023修订",
+          "position_a": "above",
+          "position_b": "within",
+          "detail": "WS/T 404.5-2012 男 57–97 （判定 above）vs WS/T 404.5-2023修订 男 59–104（判定 within）"
+        }
+      ],
+      "next_action": "人工确认参考范围版本后再继续核查",
+      "source_versions": [
+        "WS/T 404.5-2012",
+        "WS/T 404.5-2023修订"
+      ]
+    },
+    {
+      "sample_id": "unknown_abstain",
+      "report_id": "TANG-UNKNOWN",
+      "decision_gate": "abstain",
+      "evidence_status": "missing",
+      "confidence": 0.95,
+      "conflicts": [],
+      "next_action": "知识库未收录该指标，建议咨询专业人员",
+      "source_versions": [
+        "WS/T 405-v1（演示）"
+      ]
+    }
+  ],
+  "test_cases": {
+    "total": 46,
+    "matched": 46,
+    "distribution": {
+      "pass": 13,
+      "review": 22,
+      "abstain": 11
+    },
+    "source": "phase2/reports/phase2_test_cases.json"
+  },
+  "multimodal_consistency": {
+    "asset_id": "ASSET-SYN-001",
+    "consistent": false,
+    "conflicts": [
+      {
+        "indicator": "ALT",
+        "field": "value",
+        "value_a": 68.0,
+        "value_b": 86.0,
+        "modality_a": "image",
+        "modality_b": "table",
+        "source_a": "IMG-SYN-001",
+        "source_b": "TBL-SYN-001",
+        "detail": "ALT 在图片OCR（IMG-SYN-001）为 68.0，与表格CSV（TBL-SYN-001）为 86.0 不一致"
+      },
+      {
+        "indicator": "ALT",
+        "field": "value",
+        "value_a": 86.0,
+        "value_b": 68.0,
+        "modality_a": "table",
+        "modality_b": "text",
+        "source_a": "TBL-SYN-001",
+        "source_b": "TXT-SYN-001",
+        "detail": "ALT 在表格CSV（TBL-SYN-001）为 86.0，与文本（TXT-SYN-001）为 68.0 不一致"
+      }
+    ],
+    "modalities": [
+      "image",
+      "table",
+      "text"
+    ]
+  },
+  "multihop_trace": {
+    "demo": "跨文档三跳推理（合成数据）",
+    "exported_at": "2026-11-30",
+    "input": "合成数据：患者男性，服用二甲双胍。血肌酐（Cr）为 130 μmol/L。",
+    "decision_gate": "pass",
+    "evidence_status": "found",
+    "trace": [
+      {
+        "hop": 1,
+        "step": "指标抽取与参考区间",
+        "result": {
+          "indicator": "Cr",
+          "value": 130.0,
+          "unit": "μmol/L",
+          "source_id": "WS/T 404.5-2012",
+          "source_version": "v1",
+          "reference_range": "男 57–97；女 41–73（20–59岁）"
+        }
+      },
+      {
+        "hop": 2,
+        "step": "疾病提示（非诊断）",
+        "result": {
+          "clinical_significance": "偏高：可能提示肾功能不全或肾小球滤过率下降",
+          "inference": "偏高：可能提示肾功能不全或肾小球滤过率下降（需结合临床，非诊断结论）",
+          "source_id": "WS/T 404.5-2012"
+        }
+      },
+      {
+        "hop": 3,
+        "step": "用药与异常指标规则核查",
+        "result": {
+          "warnings": [
+            {
+              "drug": "二甲双胍",
+              "risk": "发现肾功能相关指标，需结合肾功能评估与药品说明书复核",
+              "source": "二甲双胍药品说明书（演示规则）",
+              "source_id": "SRC-DRUG-METFORMIN-001",
+              "severity": "review",
+              "level": "review"
+            }
+          ],
+          "next_action": "请由专业人员结合说明书复核"
+        }
+      }
+    ],
+    "sources": [
+      "WS/T 404.5-2012",
+      "SRC-DRUG-METFORMIN-001"
+    ],
+    "disclaimer": "仅用于工程演示，不构成诊断或用药建议。"
+  },
+  "version_rollback": {
+    "indicator": "alt",
+    "value": 45.0,
+    "gender": "male",
+    "candidate": {
+      "source_id": "WS/T 404.1-2023修订",
+      "source_version": "v2",
+      "effective_date": "2023",
+      "reference_range": "男 9–40；女 7–33",
+      "note": "模拟版本变更，仅用于演示版本冲突复核流程，不代表真实标准修订"
+    },
+    "before": {
+      "decision_gate": "pass",
+      "confidence": 0.95,
+      "evidence_status": "found",
+      "conflicts": [],
+      "next_action": "该检测值处于参考区间内，结论为大致正常",
+      "source_versions": [
+        {
+          "source_id": "WS/T 404.1-2012",
+          "version": "v1",
+          "effective_date": "2012"
+        }
+      ]
+    },
+    "after": {
+      "decision_gate": "pass",
+      "confidence": 0.95,
+      "evidence_status": "found",
+      "conflicts": [],
+      "next_action": "该检测值高于参考上限，方向为「」中的偏高侧",
+      "source_versions": [
+        {
+          "source_id": "WS/T 404.1-2023修订",
+          "version": "v2",
+          "effective_date": "2023"
+        }
+      ]
+    },
+    "diff": {
+      "indicator": "alt",
+      "value": 45.0,
+      "gender": "male",
+      "source_a": "WS/T 404.1-2012",
+      "source_b": "WS/T 404.1-2023修订",
+      "status_a": "within",
+      "status_b": "above",
+      "changed": true
+    },
+    "rollback_audit": {
+      "rolled_back": {
+        "indicator": "alt",
+        "applied": "WS/T 404.1-2023修订",
+        "previous": "WS/T 404.1-2012",
+        "operator": "operator",
+        "applied_at": "2026-11-30T13:13:24+00:00",
+        "affected_count": 1,
+        "restored_at": "2026-11-30T13:13:24+00:00"
+      }
+    },
+    "source": "phase3/reports/rollback_demo_alt.json"
+  },
+  "real_image_pipeline": {
+    "decision_gate": "review",
+    "evidence_status": "low_confidence",
+    "lab_results_count": 12,
+    "uncertain_fields": [
+      "尿酸（急）数值为空或被遮挡，无法辨认",
+      "患者年龄无法辨认",
+      "患者性别无法辨认"
+    ],
+    "source": "phase2/reports/flask_image_result.json"
+  },
+  "call_graph": {
+    "nodes": [
+      {
+        "id": "triage",
+        "label": "分诊",
+        "kind": "node"
+      },
+      {
+        "id": "parse_report",
+        "label": "parse_report",
+        "kind": "tool"
+      },
+      {
+        "id": "query_reference",
+        "label": "query_reference",
+        "kind": "tool"
+      },
+      {
+        "id": "evidence_gate",
+        "label": "evidence_gate",
+        "kind": "tool"
+      },
+      {
+        "id": "check_interaction",
+        "label": "check_interaction",
+        "kind": "tool"
+      },
+      {
+        "id": "normalize",
+        "label": "normalize",
+        "kind": "tool"
+      },
+      {
+        "id": "summarize",
+        "label": "汇总输出",
+        "kind": "node"
+      }
+    ],
+    "edges": [
+      {
+        "source": "triage",
+        "target": "parse_report",
+        "label": "抽取"
+      },
+      {
+        "source": "parse_report",
+        "target": "normalize",
+        "label": "单位统一"
+      },
+      {
+        "source": "normalize",
+        "target": "query_reference",
+        "label": "检索"
+      },
+      {
+        "source": "query_reference",
+        "target": "evidence_gate",
+        "label": "三态门控"
+      },
+      {
+        "source": "evidence_gate",
+        "target": "check_interaction",
+        "label": "用药核查"
+      },
+      {
+        "source": "check_interaction",
+        "target": "summarize",
+        "label": "汇总"
+      }
+    ]
+  },
+  "screenshots_manifest": {
+    "count": 42,
+    "files": [
+      "ch2-01-系统架构与门控流程.png",
+      "ch2-02-知识库构成与更新流程.png",
+      "ch2-03-agent编排连线全貌.png",
+      "ch2-04-nexent模型配置.png",
+      "ch2-05-nexent-mcp配置.png",
+      "ch2-06-nexent工作台首页.png",
+      "ch2-07-docker容器全绿.png",
+      "ch2-08-mcp绿色终端日志.png",
+      "ch2-09-nexent-agent工具绑定.png",
+      "ch2-10-nexent-agent编排页.png",
+      "ch3-01-回滚演示-初始状态.png",
+      "ch3-02-回滚演示-候选版本生效.png",
+      "ch3-03-回滚演示-回滚完成.png",
+      "ch3-04-版本回滚流程证据页.png",
+      "ch3-05-nexent知识库页面.png",
+      "ch3-06-nexent-agent列表.png",
+      "ch4-01-前端pass态.png",
+      "ch4-02-pass门控卡.png",
+      "ch4-03-前端review冲突态.png",
+      "ch4-04-review冲突门控卡.png",
+      "ch4-05-前端abstain态.png",
+      "ch4-06-abstain门控卡.png",
+      "ch4-07-pass结果JSON.png",
+      "ch4-08-review结果JSON.png",
+      "ch4-09-abstain结果JSON.png",
+      "ch4-10-肌酐100冲突JSON.png",
+      "ch4-11-未收录指标拒答JSON.png",
+      "ch4-12-真实图片门控JSON.png",
+      "ch4-13-完整门控JSON代码.png",
+      "ch4-14-46条用例汇总.png",
+      "ch4-15-medtrace-agent配置.png",
+      "ch5-01-识别复核与行动入口.png",
+      "ch5-02-逐项人工核对与提交.png",
+      "ch5-03-缺性别追问与快捷补充.png",
+      "ch5-04-人工核对后限定项目通过.png",
+      "ch5-05-指标来源详情.png",
+      "ch5-06-真实调用与人工核对审计.png",
+      "ch5-07-手机端核对结果.png",
+      "ch5-08-真实图5上传与识别对照.png",
+      "ch5-09-真实图5原图预览.png",
+      "ch5-10-真实图5识别与复核结果.png",
+      "ch5-11-medtrace演示主页.png"
+    ],
+    "index": "phase3/screenshots/INDEX.md"
+  }
+}
