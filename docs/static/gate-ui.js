@@ -2,6 +2,40 @@
 const genderDialog = document.getElementById("genderDialog");
 let lastGateResult = null;
 
+/* 兼容「简化写法」的门控结果（name / reference / summary / next_action 代码）。
+   真实后端用 test_name / reference_range / answer；这里只补齐缺失字段，绝不改门控值。 */
+const ACTION_TEXT = {
+  review_by_doctor: "建议由医生复核后继续",
+  consult_doctor: "请咨询医生",
+  supplement_info: "请补充报告信息后重试",
+};
+
+function normalizePayload(result) {
+  if (!result || typeof result !== "object") return result;
+  const view = { ...result };
+  const items = view.lab_results || view.items || [];
+  view.answer = view.answer || view.summary || "";
+  view.lab_results = items.map((item) => ({
+    ...item,
+    test_name: item.test_name || item.indicator_name || item.name || item.abbreviation || "指标",
+    abbreviation: item.abbreviation || item.indicator || "",
+    reference_range: item.reference_range || item.reference || "未提供",
+    status: item.status || "unknown",
+  }));
+  if (typeof view.next_action === "string" && ACTION_TEXT[view.next_action]) {
+    view.next_action = ACTION_TEXT[view.next_action];
+  }
+  view.conflicts = (view.conflicts || []).map((conflict) => (
+    typeof conflict === "string" ? { field: "复核说明", detail: conflict } : conflict
+  ));
+  if (!view.evidence_status) {
+    // 只有 pass / abstain 能由门控值推出证据状态；review 的证据状态未知，保持"待复核"。
+    if (view.decision_gate === "pass") view.evidence_status = "found";
+    else if (view.decision_gate === "abstain") view.evidence_status = "missing";
+  }
+  return view;
+}
+
 function setGateBusy(busy) {
   window.MEDTRACE_FLOW?.busy(busy);
   document.querySelector(".output-card").setAttribute("aria-busy", String(busy));
@@ -16,6 +50,7 @@ function openGenderDialog() {
 }
 
 function renderResult(result) {
+  result = normalizePayload(result);
   // Render raw readings neutrally until the server permits a definitive interpretation.
   const gate = ["pass", "review", "abstain"].includes(result.decision_gate) ? result.decision_gate : "review";
   const view = { ...result, decision_gate: gate };
@@ -58,7 +93,8 @@ function renderResult(result) {
   document.querySelectorAll(".status-chip.unknown").forEach((tag) => { tag.textContent = "待复核"; });
   const container = document.getElementById("gateConflicts");
   container.replaceChildren();
-  if (conflict) (result.conflicts || []).forEach((item) => renderConflict(item, result, container));
+  // 有冲突条目就渲染：真实 payload 只在 conflict 时带，简化写法可能只是文字说明。
+  if ((result.conflicts || []).length) (result.conflicts || []).forEach((item) => renderConflict(item, result, container));
   document.getElementById("auditPanel").open = false;
   document.getElementById("auditMode").textContent = result.transport === "nexent-image-http" ? "图片接口判定记录" : window.MEDTRACE_CONFIG.mode === "demo" || result.request_id?.startsWith("mock-") ? "演示判定记录" : "接口判定记录";
   // Do not flash a stale sex prompt after the user corrected it.
@@ -67,6 +103,19 @@ function renderResult(result) {
 }
 
 function renderConflict(conflict, result, container) {
+  // 文本型冲突（如简化写法里的字符串）没有两版来源，按提示卡渲染，不硬凑对比列。
+  if (!conflict.source_a && !conflict.source_b && !conflict.range_a && !conflict.range_b) {
+    const simple = document.createElement("article");
+    simple.className = "conflict-comparison";
+    const simpleTitle = document.createElement("h4");
+    simpleTitle.textContent = conflict.field || "复核说明";
+    const simpleNote = document.createElement("p");
+    simpleNote.className = "conflict-note";
+    simpleNote.textContent = conflict.detail || "";
+    simple.append(simpleTitle, simpleNote);
+    container.append(simple);
+    return;
+  }
   const card = document.createElement("article");
   card.className = "conflict-comparison";
   const title = document.createElement("h4");
