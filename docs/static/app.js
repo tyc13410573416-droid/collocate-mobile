@@ -653,15 +653,19 @@ async function requestAnalysis(payload) {
       assetPreviewLabel.textContent = stage === "complete" ? "本次文件 · 已收到识别结果" : stage === "uploading" ? "本次文件 · 正在上传" : "本次文件 · 已上传";
     });
   }
+  // 配置了后端地址时，文本分析也要走后端；否则公网页（demo 模式）只能回放预置样本，
+  // 队友把隧道地址填进「关于本演示」也跑不了自定义文本。
+  const backendBase = String(window.MEDTRACE_CONFIG?.imageApiBase || "").replace(/\/+$/, "");
   // Recorded backend samples are replayed in both entries, so the Flask page and the
   // GitHub Pages page show the same result for the same button.
-  if (window.MEDTRACE_REAL_CASES?.[payload.report_id] || window.MEDTRACE_CONFIG?.mode === "demo") {
+  if (window.MEDTRACE_REAL_CASES?.[payload.report_id]
+      || (window.MEDTRACE_CONFIG?.mode === "demo" && !backendBase)) {
     return window.MEDTRACE_DEMO.analyze(payload);
   }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30000);
   try {
-    const response = await fetch("/api/analyze", {
+    const response = await fetch(`${backendBase}/api/analyze`, {
       method: "POST", signal: controller.signal,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),

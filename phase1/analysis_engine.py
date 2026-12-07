@@ -311,6 +311,42 @@ def analyze_payload(payload: dict[str, Any], csv_path: str = DEFAULT_CSV) -> dic
     elif not rows and not parsed["lab_results"] and report_id == "R001" and not payload.get("raw_text"):
         rows = [row for row in load_rows(csv_path) if row.get("report_id") == "R001"]
 
+    if not parsed["lab_results"] and not rows and not image_sample:
+        # 自然语言提问（“我的 ALT 是 45，算异常吗”）通常不带参考范围，严格正则解析不到；
+        # 只有在既没有演示样本行、也不是图片样本时才退回 MCP parse_report 抽指标，
+        # 参考区间稍后由知识库补齐，仍然走同一条门控。
+        fallback_server = _get_mcp_server()
+        if fallback_server is not None:
+            try:
+                extracted = fallback_server.parse_report(str(payload.get("raw_text") or ""))
+            except Exception:  # pragma: no cover - defensive adapter boundary
+                extracted = None
+            fallback_items = (extracted or {}).get("items") or []
+            extracted_labs = []
+            for item in fallback_items:
+                abbreviation = str(item.get("indicator") or "").upper()
+                if not abbreviation or item.get("value") is None:
+                    continue
+                try:
+                    value = float(item["value"])
+                except (TypeError, ValueError):
+                    continue
+                extracted_labs.append({
+                    "test_name": item.get("name") or abbreviation,
+                    "abbreviation": abbreviation,
+                    "value": value,
+                    "unit": item.get("unit") or "",
+                    "reference_range": None,
+                    "status": "unknown",
+                })
+            if extracted_labs:
+                parsed["lab_results"] = extracted_labs
+                mcp_patient = (extracted or {}).get("patient_info") or {}
+                if mcp_patient.get("gender") and parsed["patient_info"].get("gender") in (None, "", "未知"):
+                    parsed["patient_info"]["gender"] = mcp_patient["gender"]
+                if mcp_patient.get("age") is not None and parsed["patient_info"].get("age") is None:
+                    parsed["patient_info"]["age"] = mcp_patient["age"]
+                parsed["metadata"]["extraction_confidence"] = 0.9
     if parsed["lab_results"]:
         lab_results = parsed["lab_results"]
         # A sex correction must also select the matching interval, not just change
@@ -327,6 +363,35 @@ def analyze_payload(payload: dict[str, Any], csv_path: str = DEFAULT_CSV) -> dic
                     lab["report_reference_range"] = lab.get("reference_range")
                     lab["reference_range"] = "{:g}-{:g}".format(selected["low"], selected["high"])
                     lab["status"] = _status_for(lab["value"], selected["low"], selected["high"])
+        # 文本没给区间（或没给性别）时，用知识库区间补齐；来源写进 reference_source 便于审计。
+        if server is not None:
+            sex_key = {"男": "male", "女": "female", "male": "male", "female": "female"}.get(parsed["patient_info"].get("gender"))
+            for lab in lab_results:
+                if lab.get("reference_range"):
+                    continue
+                try:
+                    ref = server.query_reference(lab.get("abbreviation") or lab.get("test_name") or "")
+                except Exception:  # pragma: no cover - defensive adapter boundary
+                    continue
+                ranges = ref.get("gender_range") or {}
+                selected = ranges.get(sex_key) if sex_key else None
+                if not selected:
+                    selected = ranges.get("default") or ranges.get("male") or ranges.get("female")
+                low, high = (selected or {}).get("low"), (selected or {}).get("high")
+                if low is None and high is None:
+                    continue
+                if lab.get("unit") and ref.get("unit") and str(lab["unit"]).lower() != str(ref["unit"]).lower():
+                    continue
+                if low is not None and high is not None:
+                    lab["reference_range"] = "{:g}-{:g}".format(low, high)
+                    lab["status"] = _status_for(float(lab["value"]), low, high)
+                elif high is not None:
+                    lab["reference_range"] = "<{:g}".format(high)
+                    lab["status"] = "high" if float(lab["value"]) > high else "normal"
+                else:
+                    lab["reference_range"] = ">{:g}".format(low)
+                    lab["status"] = "low" if float(lab["value"]) < low else "normal"
+                lab["reference_source"] = ref.get("source_id") or ref.get("source") or "knowledge_base"
         items = [_legacy_item(lab, report_id, index) for index, lab in enumerate(lab_results, start=1)]
         citations = []
         for index, item in enumerate(items, start=1):

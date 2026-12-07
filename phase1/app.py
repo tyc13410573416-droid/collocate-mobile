@@ -49,7 +49,7 @@ def visitor_hash() -> str:
     return hashlib.sha256(f"{salt}:{address}".encode("utf-8")).hexdigest()[:12]
 
 
-CORS_PREFIXES = ("/api/analyze-image", "/api/review-image", "/api/image-status", "/api/version/")
+CORS_PREFIXES = ("/api/",)  # 与后端约定一致：整个 /api/* 都对白名单来源开放跨域
 
 
 def _allowed_origins():
