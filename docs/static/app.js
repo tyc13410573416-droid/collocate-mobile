@@ -653,13 +653,15 @@ async function requestAnalysis(payload) {
       assetPreviewLabel.textContent = stage === "complete" ? "本次文件 · 已收到识别结果" : stage === "uploading" ? "本次文件 · 正在上传" : "本次文件 · 已上传";
     });
   }
-  // 配置了后端地址时，文本分析也要走后端；否则公网页（demo 模式）只能回放预置样本，
-  // 队友把隧道地址填进「关于本演示」也跑不了自定义文本。
+  // 只有「手动配置并检查过」或「团队共享服务在线」时才把文本发给后端；
+  // 自动发现到的失效隧道不能让公网页从"演示回放"变成"请求失败"。
   const backendBase = String(window.MEDTRACE_CONFIG?.imageApiBase || "").replace(/\/+$/, "");
+  const backendReady = Boolean(backendBase)
+    && (window.MEDTRACE_CONFIG?.imageManualBase === true || window.MEDTRACE_CONFIG?.sharedImageStatus === "online");
   // Recorded backend samples are replayed in both entries, so the Flask page and the
   // GitHub Pages page show the same result for the same button.
   if (window.MEDTRACE_REAL_CASES?.[payload.report_id]
-      || (window.MEDTRACE_CONFIG?.mode === "demo" && !backendBase)) {
+      || (window.MEDTRACE_CONFIG?.mode === "demo" && !backendReady)) {
     return window.MEDTRACE_DEMO.analyze(payload);
   }
   const controller = new AbortController();
